@@ -7,8 +7,9 @@ them, at the same moment. Each usually has one on the deal, but one alone will d
 
 - An agreement that ends any other way (broken off, not paid, a war, a defeat) leaves neither with anything.
 - What arrives goes to whatever each is researching, or is kept for what they choose next.
-- It must be a whole amount, no more than its giver has, and no more than their next advance costs spread over as long as
-  the agreement runs (`mostInto`), so a fortune can't be turned into one advance after another.
+- It must be a whole amount, and no more than its giver has. Spread over as long as the agreement runs, it can't come to
+  more than the next advance costs whichever of the two it costs less (`mostInto`), so one player can't hand another
+  several advances at once.
 - One runs at a time from each player to each other player (`isPuttingIn`).
 - It counts in what its giver owes each turn, with everything else that does
   ([base-deal-term-gold-each-turn](https://github.com/civ-clone/base-deal-term-gold-each-turn)'s `owedEachTurn`).

@@ -17,7 +17,9 @@ import TermChoices from '@civ-clone/core-deal/Rules/TermChoices';
 import TermRuns from '@civ-clone/core-agreement/Rules/TermRuns';
 import TermValid from '@civ-clone/core-deal/Rules/TermValid';
 import { defaultGame } from '@civ-clone/core-game/defaultGame';
-import owedEachTurn from '@civ-clone/base-deal-term-gold-each-turn/owed';
+import owedEachTurn, {
+  neededFor,
+} from '@civ-clone/base-deal-term-gold-each-turn/owed';
 
 /**
  * Joint research as a term in `game`. Nothing comes of it until the agreement is done, and then both get theirs at once:
@@ -66,11 +68,14 @@ export const register = (game: Game): void => {
     new TermRuns(
       'base-deal-term-joint-research:runs',
       termIs(JointResearchTerm),
-      new Effect((term: Term): boolean => {
+      new Effect((term: Term, agreement: Agreement): boolean => {
         const amount = (term as JointResearchTerm).amount(),
           treasury = treasuryOf(term.from());
 
-        if (treasury === undefined || treasury.value() < amount) {
+        if (
+          treasury === undefined ||
+          treasury.value() < neededFor(term as JointResearchTerm, agreement)
+        ) {
           return false;
         }
 

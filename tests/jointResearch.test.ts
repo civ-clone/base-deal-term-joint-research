@@ -35,7 +35,8 @@ class Greek extends Civilization {}
 class English extends Civilization {}
 
 const LENGTH = 3;
-let cost = 30;
+let cost = 30,
+  costOf: ((player: Player) => number) | null = null;
 
 const rulesFor = (game: Game): void => {
     registerAgreements(game);
@@ -44,7 +45,12 @@ const rulesFor = (game: Game): void => {
     game.rules.register(
       new TermInRules(new Effect((): boolean => true)),
       new AgreementLength(new Effect((): number => LENGTH)),
-      new Cost(new Effect((): number => cost))
+      new Cost(
+        new Effect(
+          (_: typeof Advance, research: PlayerResearch): number =>
+            costOf?.(research.player()) ?? cost
+        )
+      )
     );
   },
   setUp = (...amounts: number[]) => {
@@ -97,6 +103,7 @@ const rulesFor = (game: Game): void => {
 describe('JointResearchTerm', (): void => {
   beforeEach((): void => {
     cost = 30;
+    costOf = null;
   });
 
   it('takes its giver’s gold each turn, and gives both all that was put in once it is done', async (): Promise<void> => {
@@ -225,13 +232,59 @@ describe('JointResearchTerm', (): void => {
     expect(most(b, a)).eql([10]);
     expect(most(a, b)).eql([8]);
     game.playerTreasuries.getByPlayerAndType(a, Gold).set(100);
-    expect(most(a, b)).eql([11]);
+    expect(most(a, b)).eql([10]);
+    // Nor does what the next would cost the other count, while theirs is under way.
+    cost = 33;
+    expect(most(a, b)).eql([10]);
 
     // Or nothing, with nothing left to research.
     game.playerResearch.getByPlayer(b).addAdvance(Pottery);
     game.playerResearch.getByPlayer(b).addAdvance(Alphabet);
     expect(most(b, a)).eql([]);
     expect(why(new JointResearchTerm(b, a, 1))).equal('invalid');
+  });
+
+  it('is no more than the cheaper of their next advances, so neither is handed several at once', (): void => {
+    const { a, b, why } = setUp(1000, 1000);
+
+    costOf = (player) => (player === a ? 300 : 35);
+    expect(why(new JointResearchTerm(a, b, 11))).null;
+    expect(why(new JointResearchTerm(a, b, 12))).equal('invalid');
+    expect(why(new JointResearchTerm(b, a, 11))).null;
+    expect(why(new JointResearchTerm(b, a, 12))).equal('invalid');
+
+    // At least 1, where the cheaper costs next to nothing.
+    costOf = (player) => (player === a ? 300 : 2);
+    expect(why(new JointResearchTerm(a, b, 1))).null;
+    expect(why(new JointResearchTerm(a, b, 2))).equal('invalid');
+  });
+
+  it('is limited only by what its giver’s next costs, to someone with nothing left to research', (): void => {
+    const { a, b, game, why } = setUp(1000, 1000);
+
+    game.playerResearch.getByPlayer(b).addAdvance(Pottery);
+    game.playerResearch.getByPlayer(b).addAdvance(Alphabet);
+    expect(why(new JointResearchTerm(a, b, 10))).null;
+    expect(why(new JointResearchTerm(a, b, 11))).equal('invalid');
+  });
+
+  it('is put in only where its giver can pay for everything on the agreement', async (): Promise<void> => {
+    const { a, b, game, gold, made, turns } = setUp(10, 0);
+
+    await made(
+      new Deal(
+        a,
+        b,
+        new JointResearchTerm(a, b, 4),
+        new GoldEachTurnTerm(a, b, 3)
+      )
+    );
+    turns(1, a);
+    expect(gold()).eql([3, 3]);
+    game.playerTreasuries.getByPlayerAndType(a, Gold).set(5);
+    turns(1, a);
+    expect(gold()).eql([5, 3]);
+    expect(game.extension(agreements).entries()).eql([]);
   });
 
   it('is one at a time from a player to another, and counts in what they owe', async (): Promise<void> => {

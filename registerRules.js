@@ -36,9 +36,10 @@ const register = (game) => {
             amount > 0 &&
             amount <= ((_b = (_a = treasuryOf(term.from())) === null || _a === void 0 ? void 0 : _a.value()) !== null && _b !== void 0 ? _b : 0) &&
             amount <= mayPutIn(term.from(), term.to()));
-    })), new TermRuns_1.default('base-deal-term-joint-research:runs', (0, criteria_1.termIs)(JointResearchTerm_1.default), new Effect_1.default((term) => {
+    })), new TermRuns_1.default('base-deal-term-joint-research:runs', (0, criteria_1.termIs)(JointResearchTerm_1.default), new Effect_1.default((term, agreement) => {
         const amount = term.amount(), treasury = treasuryOf(term.from());
-        if (treasury === undefined || treasury.value() < amount) {
+        if (treasury === undefined ||
+            treasury.value() < (0, owed_1.neededFor)(term, agreement)) {
             return false;
         }
         treasury.subtract(amount);

@@ -28,15 +28,16 @@ const nextCost = (game, player) => {
 };
 exports.nextCost = nextCost;
 /**
- * The most `from` may put into research with `to` each turn: over as long as it runs, what their next advance costs, so a
- *  fortune can't be turned into one advance after another.
+ * The most `from` may put into research with `to` each turn: over as long as it runs, no more than the next advance costs
+ *  whichever of them it costs less. So the most one term gives either is about an advance of theirs, and a player who is
+ *  behind isn't handed several by one who is ahead. At least 1, where an advance costs next to nothing.
  */
 const mostInto = (game, from, to) => {
-    const cost = (0, exports.nextCost)(game, from);
-    return cost === null
+    const cost = (0, exports.nextCost)(game, from), theirs = (0, exports.nextCost)(game, to);
+    return cost === null || cost <= 0
         ? 0
-        : Math.ceil(cost /
-            (0, agreeing_1.lengthOf)(game, new Deal_1.default(from, to, new JointResearchTerm_1.default(from, to, 1))));
+        : Math.max(1, Math.floor(Math.min(cost, theirs !== null && theirs !== void 0 ? theirs : cost) /
+            (0, agreeing_1.lengthOf)(game, new Deal_1.default(from, to, new JointResearchTerm_1.default(from, to, 1)))));
 };
 exports.mostInto = mostInto;
 /** Whether `from` is putting into research with `to` already. */

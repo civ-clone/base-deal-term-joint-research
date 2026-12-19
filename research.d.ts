@@ -6,8 +6,9 @@ export declare const putInEachTurn: (terms: Term[]) => number;
 /** What the next advance costs `player`, or `null` if they have none left to research. */
 export declare const nextCost: (game: Game, player: Player) => number | null;
 /**
- * The most `from` may put into research with `to` each turn: over as long as it runs, what their next advance costs, so a
- *  fortune can't be turned into one advance after another.
+ * The most `from` may put into research with `to` each turn: over as long as it runs, no more than the next advance costs
+ *  whichever of them it costs less. So the most one term gives either is about an advance of theirs, and a player who is
+ *  behind isn't handed several by one who is ahead. At least 1, where an advance costs next to nothing.
  */
 export declare const mostInto: (game: Game, from: Player, to: Player) => number;
 /** Whether `from` is putting into research with `to` already. */
